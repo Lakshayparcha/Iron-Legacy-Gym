@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iron Legacy Gym — Forge Your Legacy</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,400;0,600;0,700;0,800;0,900;1,700&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            orange: { DEFAULT: '#FF4D00', dark: '#CC3D00' },
+            dark:   { DEFAULT: '#0A0A0A', 2: '#0D0D0D', 3: '#111111', 4: '#141414', border: '#1E1E1E' },
+          },
+          fontFamily: {
+            condensed: ['"Barlow Condensed"', 'Impact', 'sans-serif'],
+            body:       ['Barlow', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { background: #0A0A0A; color: #F0EDE8; font-family: 'Barlow', sans-serif; overflow-x: hidden; }
+
+    /* Noise overlay */
+    body::after {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 999; opacity: 0.025;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Grid bg */
+    .grid-bg {
+      background-image:
+        linear-gradient(rgba(255,77,0,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,77,0,0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    /* Diagonal clip */
+    .diagonal-cut { clip-path: polygon(0 0, 100% 0, 100% 92%, 0 100%); }
+
+    /* Ticker */
+    @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    .ticker-track { animation: ticker 22s linear infinite; display: inline-flex; white-space: nowrap; }
+    .ticker-track:hover { animation-play-state: paused; }
+
+    /* Float */
+    @keyframes float { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-12px) rotate(1deg); } }
+    .float { animation: float 6s ease-in-out infinite; }
+
+    /* Pulse ring */
+    @keyframes pulse-ring {
+      0%   { transform: scale(1); opacity: 0.7; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .pulse-ring { position: relative; }
+    .pulse-ring::before {
+      content: '';
+      position: absolute; inset: -8px; border-radius: 50%;
+      border: 2px solid #FF4D00;
+      animation: pulse-ring 2s ease-out infinite;
+    }
+
+    /* Scroll reveal */
+    .reveal { opacity: 0; transform: translateY(40px); transition: opacity .8s ease, transform .8s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* Hero text animation */
+    @keyframes fadeUp { from { opacity:0; transform:translateY(32px); } to { opacity:1; transform:translateY(0); } }
+    .hero-line-1 { opacity:0; animation: fadeUp .8s ease .1s forwards; }
+    .hero-line-2 { opacity:0; animation: fadeUp .8s ease .3s forwards; }
+    .hero-line-3 { opacity:0; animation: fadeUp .8s ease .5s forwards; }
+    .hero-sub    { opacity:0; animation: fadeUp .8s ease .65s forwards; }
+    .hero-btns   { opacity:0; animation: fadeUp .8s ease .8s forwards; }
+    .hero-stats  { opacity:0; animation: fadeUp .8s ease .95s forwards; }
+
+    /* Buttons */
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #FF4D00; color: #fff;
+      font-family: 'Barlow Condensed', sans-serif; font-weight: 800;
+      letter-spacing: .12em; text-transform: uppercase;
+      border: none; cursor: pointer;
+      transition: transform .2s ease, box-shadow .2s ease;
+      position: relative; overflow: hidden;
+    }
+    .btn-primary::after { content:''; position:absolute; inset:0; background:rgba(255,255,255,.12); opacity:0; transition:opacity .2s; }
+    .btn-primary:hover::after { opacity: 1; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(255,77,0,.45); }
+
+    .btn-outline {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: transparent; color: #F0EDE8;
+      font-family: 'Barlow Condensed', sans-serif; font-weight: 700;
+      letter-spacing: .1em; text-transform: uppercase;
+      border: 1.5px solid rgba(240,237,232,.35); cursor: pointer;
+      transition: all .2s ease;
+    }
+    .btn-outline:hover { border-color: #FF4D00; color: #FF4D00; transform: translateY(-2px); }
+
+    .btn-dark {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: #000; color: #fff;
+      font-family: 'Barlow Condensed', sans-serif; font-weight: 800;
+      letter-spacing: .12em; text-transform: uppercase;
+      border: none; cursor: pointer;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .btn-dark:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(0,0,0,.4); }
+
+    /* Cards */
+    .program-card {
+      background: #111; border: 1px solid #1E1E1E;
+      transition: transform .35s ease, border-color .35s ease, background .35s ease;
+    }
+    .program-card:hover { transform: translateY(-6px); border-color: #FF4D00; background: #141414; }
+
+    .trainer-card {
+      background: #111; border: 1px solid #1E1E1E; overflow: hidden;
+      transition: transform .3s, border-color .3s;
+    }
+    .trainer-card:hover { transform: translateY(-4px); border-color: rgba(255,77,0,.5); }
+
+    .plan-card {
+      background: #111; border: 1px solid #1E1E1E;
+      transition: transform .3s;
+    }
+    .plan-card:hover { transform: translateY(-4px); }
+    .plan-featured { border-color: #FF4D00 !important; background: linear-gradient(145deg,#1A0E08,#111) !important; }
+
+    .stat-box { background: #111; border: 1px solid #1E1E1E; }
+
+    /* Social icon */
+    .social-btn {
+      width:38px; height:38px; background:#111; border:1px solid #1E1E1E;
+      display:flex; align-items:center; justify-content:center; cursor:pointer;
+      transition: border-color .2s, background .2s;
+    }
+    .social-btn:hover { border-color:#FF4D00; background:rgba(255,77,0,.1); }
+
+    /* Form inputs */
+    .form-input {
+      background: #111; border: 1px solid #1E1E1E; color: #F0EDE8;
+      font-family:'Barlow',sans-serif; font-size:14px;
+      padding:14px 16px; outline:none; width:100%;
+      transition: border-color .2s;
+    }
+    .form-input:focus { border-color: #FF4D00; }
+    .form-input::placeholder { color: rgba(240,237,232,.35); }
+
+    /* Testimonial transition */
+    .testimonial-slide {
+      position: absolute; inset:0;
+      opacity:0; transform:translateY(20px);
+      transition: opacity .6s ease, transform .6s ease;
+      pointer-events:none;
+    }
+    .testimonial-slide.active {
+      position:relative;
+      opacity:1; transform:translateY(0);
+      pointer-events:auto;
+    }
+
+    /* Nav link */
+    .nav-link {
+      background:none; border:none; color:rgba(240,237,232,.7);
+      font-family:'Barlow Condensed',sans-serif; font-weight:700;
+      font-size:14px; letter-spacing:.12em; text-transform:uppercase;
+      cursor:pointer; transition:color .2s;
+      text-decoration:none;
+    }
+    .nav-link:hover { color:#FF4D00; }
+
+    /* Tag */
+    .tag {
+      font-family:'Barlow Condensed',sans-serif; font-weight:700;
+      letter-spacing:.18em; font-size:11px; text-transform:uppercase;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width:6px; }
+    ::-webkit-scrollbar-track { background:#0A0A0A; }
+    ::-webkit-scrollbar-thumb { background:#FF4D00; border-radius:0; }
+
+    /* Dot */
+    .dot-btn {
+      height:8px; border:none; cursor:pointer;
+      background:#2A2A2A; transition: all .3s; border-radius:0;
+    }
+    .dot-btn.active { background:#FF4D00; width:32px !important; }
+
+    /* Mobile menu */
+    #mobile-menu { display:none; }
+    #mobile-menu.open { display:block; }
+
+    /* Vertical text */
+    .vert-text {
+      position:absolute; right:28px; top:50%; 
+      transform:translateY(-50%) rotate(90deg);
+      font-size:11px; letter-spacing:.3em; 
+      color:rgba(255,77,0,.4);
+      font-family:'Barlow Condensed',sans-serif; font-weight:700; text-transform:uppercase;
+    }
+
+    /* Glow blobs */
+    .blob-orange {
+      position:absolute; border-radius:50%; pointer-events:none;
+      background:radial-gradient(circle, rgba(255,77,0,.12) 0%, transparent 70%);
+    }
+    .blob-yellow {
+      position:absolute; border-radius:50%; pointer-events:none;
+      background:radial-gradient(circle, rgba(255,184,0,.06) 0%, transparent 70%);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════ NAV ═══ -->
+<nav id="navbar"
+  class="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-8 transition-all duration-300"
+  style="padding-top:20px; padding-bottom:20px;">
+
+  <!-- Logo -->
+  <div class="flex items-center gap-3">
+    <div class="flex items-center justify-center bg-[#FF4D00]" style="width:36px;height:36px;">
+      <!-- Dumbbell SVG -->
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/>
+      </svg>
+    </div>
+    <span class="font-condensed font-black text-xl tracking-wider uppercase">
+      Iron <span style="color:#FF4D00">Legacy</span>
+    </span>
+  </div>
+
+  <!-- Desktop links -->
+  <div class="hidden md:flex items-center gap-9">
+    <a href="#about"    class="nav-link">About</a>
+    <a href="#programs" class="nav-link">Programs</a>
+    <a href="#trainers" class="nav-link">Trainers</a>
+    <a href="#pricing"  class="nav-link">Pricing</a>
+    <a href="#contact"  class="nav-link">Contact</a>
+    <a href="#pricing" class="btn-primary px-5 py-2.5 text-sm no-underline">Join Now</a>
+  </div>
+
+  <!-- Hamburger -->
+  <button id="hamburger" class="md:hidden flex flex-col gap-1 p-2 border border-[#2A2A2A] cursor-pointer bg-transparent" onclick="toggleMenu()">
+    <span id="hb1" class="block h-0.5 w-5 bg-[#F0EDE8] transition-all duration-200"></span>
+    <span id="hb2" class="block h-0.5 w-5 bg-[#F0EDE8] transition-all duration-200"></span>
+    <span id="hb3" class="block h-0.5 w-5 bg-[#F0EDE8] transition-all duration-200"></span>
+  </button>
+</nav>
+
+<!-- Mobile menu -->
+<div id="mobile-menu" class="fixed top-[70px] left-0 right-0 z-40 bg-[#0D0D0D] border-b border-[#1E1E1E] px-8 py-4">
+  <a href="#about"    onclick="closeMenu()" class="nav-link block py-3.5 text-lg border-b border-[#1A1A1A]">About</a>
+  <a href="#programs" onclick="closeMenu()" class="nav-link block py-3.5 text-lg border-b border-[#1A1A1A]">Programs</a>
+  <a href="#trainers" onclick="closeMenu()" class="nav-link block py-3.5 text-lg border-b border-[#1A1A1A]">Trainers</a>
+  <a href="#pricing"  onclick="closeMenu()" class="nav-link block py-3.5 text-lg border-b border-[#1A1A1A]">Pricing</a>
+  <a href="#contact"  onclick="closeMenu()" class="nav-link block py-3.5 text-lg">Contact</a>
+  <a href="#pricing"  onclick="closeMenu()" class="btn-primary w-full justify-center mt-4 py-3 text-sm no-underline">Join Now</a>
+</div>
+
+<!-- ═══════════════════════════════════════════ HERO ═══ -->
+<section id="about" class="grid-bg diagonal-cut relative overflow-hidden flex items-center" style="min-height:100vh; padding-top:80px;">
+
+  <div class="blob-orange" style="width:480px;height:480px;top:15%;right:5%;"></div>
+  <div class="blob-yellow" style="width:320px;height:320px;bottom:12%;left:-5%;"></div>
+
+  <span class="vert-text hidden md:block">Est. 2006 — New Delhi, India</span>
+
+  <div class="w-full max-w-6xl mx-auto px-8" style="padding-top:80px;padding-bottom:100px;">
+
+    <!-- Eyebrow -->
+    <div class="flex items-center gap-3 mb-6">
+      <div style="height:2px;width:40px;background:#FF4D00;"></div>
+      <span class="tag" style="color:#FF4D00;">Premium Training Facility</span>
+    </div>
+
+    <!-- Headline -->
+    <h1 class="font-condensed font-black uppercase leading-none" style="font-size:clamp(64px,10vw,130px);letter-spacing:-0.01em;margin-bottom:8px;">
+      <span class="block hero-line-1">Forge</span>
+      <span class="block hero-line-2" style="-webkit-text-stroke:2px rgba(255,77,0,.6);color:transparent;">Your</span>
+      <span class="block hero-line-3" style="color:#FF4D00;">Legacy.</span>
+    </h1>
+
+    <p class="hero-sub font-body text-lg leading-relaxed mt-7 mb-10" style="color:rgba(240,237,232,.6);max-width:500px;">
+      Not just a gym. A crucible. Where discipline meets raw ambition and ordinary people become extraordinary athletes.
+    </p>
+
+    <div class="hero-btns flex flex-wrap gap-3">
+      <a href="#pricing" class="btn-primary px-8 py-4 text-base no-underline">
+        Start Training
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </a>
+      <a href="#programs" class="btn-outline px-7 py-4 text-base no-underline">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        See Programs
+      </a>
+    </div>
+
+    <!-- Stats -->
+    <div class="hero-stats grid grid-cols-2 md:grid-cols-4 mt-16" style="gap:2px;">
+      <!-- Stat 1 -->
+      <div class="stat-box px-7 py-6">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-3"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <div class="font-condensed font-black text-4xl" style="letter-spacing:-.02em;">4,200+</div>
+        <div class="font-body text-sm mt-1" style="color:rgba(240,237,232,.5);">Active Members</div>
+      </div>
+      <!-- Stat 2 -->
+      <div class="stat-box px-7 py-6">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-3"><polyline points="8 6 12 2 16 6"/><line x1="12" y1="2" x2="12" y2="15"/><path d="M20 22H4"/><path d="M17 15l-5 7-5-7"/></svg>
+        <div class="font-condensed font-black text-4xl" style="letter-spacing:-.02em;">18 Yrs</div>
+        <div class="font-body text-sm mt-1" style="color:rgba(240,237,232,.5);">Of Excellence</div>
+      </div>
+      <!-- Stat 3 -->
+      <div class="stat-box px-7 py-6">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-3"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+        <div class="font-condensed font-black text-4xl" style="letter-spacing:-.02em;">97%</div>
+        <div class="font-body text-sm mt-1" style="color:rgba(240,237,232,.5);">Goal Achievement</div>
+      </div>
+      <!-- Stat 4 -->
+      <div class="stat-box px-7 py-6">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-3"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <div class="font-condensed font-black text-4xl" style="letter-spacing:-.02em;">60+</div>
+        <div class="font-body text-sm mt-1" style="color:rgba(240,237,232,.5);">Weekly Classes</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ TICKER ═══ -->
+<div class="overflow-hidden" style="background:#FF4D00;padding:14px 0;">
+  <div class="ticker-track">
+    <!-- repeated twice for seamless loop -->
+    <span style="display:inline-flex;align-items:center;gap:0;">
+      <!-- item set 1 -->
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">No Excuses</span>
+      </span>
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">Pure Strength</span>
+      </span>
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">Iron Discipline</span>
+      </span>
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">Forge Your Legacy</span>
+      </span>
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">Elite Performance</span>
+      </span>
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">Commit To Greatness</span>
+      </span>
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">Train Hard</span>
+      </span>
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">Rise Up</span>
+      </span>
+    </span>
+    <!-- duplicate for seamless -->
+    <span style="display:inline-flex;align-items:center;gap:0;">
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">No Excuses</span>
+      </span>
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">Pure Strength</span>
+      </span>
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">Iron Discipline</span>
+      </span>
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">Forge Your Legacy</span>
+      </span>
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">Elite Performance</span>
+      </span>
+      <span class="ticker-item">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline;margin-right:24px;"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(0,0,0,.75);font-size:13px;margin-right:48px;">Rise Up</span>
+      </span>
+    </span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ PROGRAMS ═══ -->
+<section id="programs" class="py-24 px-8">
+  <div class="max-w-6xl mx-auto">
+
+    <div class="reveal">
+      <div class="flex items-center gap-3 mb-3">
+        <div style="height:2px;width:40px;background:#FF4D00;"></div>
+        <span class="tag" style="color:#FF4D00;">Training Programs</span>
+      </div>
+      <h2 class="font-condensed font-black uppercase leading-none mb-14" style="font-size:clamp(40px,6vw,72px);letter-spacing:-0.01em;">
+        Choose Your<br/><span style="color:#FF4D00;">Weapon.</span>
+      </h2>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" style="gap:2px;">
+
+      <!-- Power Lifting -->
+      <div class="program-card p-9 reveal" style="--delay:.0s">
+        <div class="flex justify-between items-start mb-6">
+          <div class="flex items-center justify-center" style="width:52px;height:52px;background:rgba(255,77,0,.1);border:1px solid rgba(255,77,0,.25);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+          </div>
+          <span class="tag px-2.5 py-1" style="color:#FF4D00;background:rgba(255,77,0,.12);border:1px solid rgba(255,77,0,.2);">STRENGTH</span>
+        </div>
+        <h3 class="font-condensed font-black text-2xl uppercase tracking-wide mb-3">Power Lifting</h3>
+        <p class="font-body text-sm leading-relaxed" style="color:rgba(240,237,232,.55);">Build raw strength through compound lifts. Progressive overload protocols designed for serious athletes and dedicated beginners alike.</p>
+        <div class="flex items-center gap-1.5 mt-7" style="color:#FF4D00;cursor:pointer;">
+          <span class="tag text-xs">Learn More</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+
+      <!-- HIIT -->
+      <div class="program-card p-9 reveal" style="--delay:.1s">
+        <div class="flex justify-between items-start mb-6">
+          <div class="flex items-center justify-center" style="width:52px;height:52px;background:rgba(255,184,0,.1);border:1px solid rgba(255,184,0,.25);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFB800" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <span class="tag px-2.5 py-1" style="color:#FFB800;background:rgba(255,184,0,.1);border:1px solid rgba(255,184,0,.2);">ENDURANCE</span>
+        </div>
+        <h3 class="font-condensed font-black text-2xl uppercase tracking-wide mb-3">HIIT Circuits</h3>
+        <p class="font-body text-sm leading-relaxed" style="color:rgba(240,237,232,.55);">High-intensity interval training that torches fat, builds cardiovascular endurance, and leaves you stronger every session.</p>
+        <div class="flex items-center gap-1.5 mt-7" style="color:#FFB800;cursor:pointer;">
+          <span class="tag text-xs">Learn More</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+
+      <!-- Combat -->
+      <div class="program-card p-9 reveal" style="--delay:.2s">
+        <div class="flex justify-between items-start mb-6">
+          <div class="flex items-center justify-center" style="width:52px;height:52px;background:rgba(0,200,150,.1);border:1px solid rgba(0,200,150,.25);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00C896" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <span class="tag px-2.5 py-1" style="color:#00C896;background:rgba(0,200,150,.1);border:1px solid rgba(0,200,150,.2);">COMBAT</span>
+        </div>
+        <h3 class="font-condensed font-black text-2xl uppercase tracking-wide mb-3">Combat Fitness</h3>
+        <p class="font-body text-sm leading-relaxed" style="color:rgba(240,237,232,.55);">Boxing, kickboxing, and MMA-inspired conditioning. Discipline, coordination, and full-body power fused into one brutal workout.</p>
+        <div class="flex items-center gap-1.5 mt-7" style="color:#00C896;cursor:pointer;">
+          <span class="tag text-xs">Learn More</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+
+      <!-- Body Sculpt -->
+      <div class="program-card p-9 reveal" style="--delay:.3s">
+        <div class="flex justify-between items-start mb-6">
+          <div class="flex items-center justify-center" style="width:52px;height:52px;background:rgba(124,92,255,.1);border:1px solid rgba(124,92,255,.25);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7C5CFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
+          <span class="tag px-2.5 py-1" style="color:#7C5CFF;background:rgba(124,92,255,.1);border:1px solid rgba(124,92,255,.2);">PHYSIQUE</span>
+        </div>
+        <h3 class="font-condensed font-black text-2xl uppercase tracking-wide mb-3">Body Sculpt</h3>
+        <p class="font-body text-sm leading-relaxed" style="color:rgba(240,237,232,.55);">Precision aesthetics training. Tailored hypertrophy programs engineered to transform your physique inside and out.</p>
+        <div class="flex items-center gap-1.5 mt-7" style="color:#7C5CFF;cursor:pointer;">
+          <span class="tag text-xs">Learn More</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ TRAINERS ═══ -->
+<section id="trainers" class="py-24 px-8" style="background:#0D0D0D;">
+  <div class="max-w-6xl mx-auto">
+
+    <div class="reveal">
+      <div class="flex items-center gap-3 mb-3">
+        <div style="height:2px;width:40px;background:#FF4D00;"></div>
+        <span class="tag" style="color:#FF4D00;">Expert Coaches</span>
+      </div>
+      <h2 class="font-condensed font-black uppercase leading-none mb-14" style="font-size:clamp(40px,6vw,72px);letter-spacing:-0.01em;">
+        Meet The<br/><span style="color:#FF4D00;">Legends.</span>
+      </h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3" style="gap:2px;">
+
+      <!-- Marcus -->
+      <div class="trainer-card reveal">
+        <div class="flex items-center justify-center relative" style="height:220px;background:linear-gradient(135deg,#1A1A1A,#0D0D0D);border-bottom:1px solid #1E1E1E;">
+          <div class="pulse-ring flex items-center justify-center font-condensed font-black text-3xl text-white" style="width:90px;height:90px;border-radius:50%;background:#FF4D00;letter-spacing:1px;">MV</div>
+          <span class="tag absolute bottom-4 right-4 px-2.5 py-1 text-xs" style="color:#FF4D00;background:rgba(255,77,0,.12);border:1px solid rgba(255,77,0,.2);">12 YRS EXP</span>
+        </div>
+        <div class="p-6 pb-7">
+          <div class="font-condensed font-black text-2xl uppercase tracking-wide">Marcus Veil</div>
+          <div class="tag mt-1 mb-3" style="color:#FF4D00;font-size:11px;">Head Strength Coach</div>
+          <p class="font-body text-sm" style="color:rgba(240,237,232,.5);line-height:1.5;">Specializes in Powerlifting &amp; Olympic Lifting</p>
+        </div>
+      </div>
+
+      <!-- Serena -->
+      <div class="trainer-card reveal">
+        <div class="flex items-center justify-center relative" style="height:220px;background:linear-gradient(135deg,#1A1A1A,#0D0D0D);border-bottom:1px solid #1E1E1E;">
+          <div class="pulse-ring flex items-center justify-center font-condensed font-black text-3xl text-white" style="width:90px;height:90px;border-radius:50%;background:#FF4D00;letter-spacing:1px;">SC</div>
+          <span class="tag absolute bottom-4 right-4 px-2.5 py-1 text-xs" style="color:#FF4D00;background:rgba(255,77,0,.12);border:1px solid rgba(255,77,0,.2);">9 YRS EXP</span>
+        </div>
+        <div class="p-6 pb-7">
+          <div class="font-condensed font-black text-2xl uppercase tracking-wide">Serena Cross</div>
+          <div class="tag mt-1 mb-3" style="color:#FF4D00;font-size:11px;">HIIT &amp; Conditioning</div>
+          <p class="font-body text-sm" style="color:rgba(240,237,232,.5);line-height:1.5;">Specializes in Fat Loss &amp; Athletic Performance</p>
+        </div>
+      </div>
+
+      <!-- Dante -->
+      <div class="trainer-card reveal">
+        <div class="flex items-center justify-center relative" style="height:220px;background:linear-gradient(135deg,#1A1A1A,#0D0D0D);border-bottom:1px solid #1E1E1E;">
+          <div class="pulse-ring flex items-center justify-center font-condensed font-black text-3xl text-white" style="width:90px;height:90px;border-radius:50%;background:#FF4D00;letter-spacing:1px;">DR</div>
+          <span class="tag absolute bottom-4 right-4 px-2.5 py-1 text-xs" style="color:#FF4D00;background:rgba(255,77,0,.12);border:1px solid rgba(255,77,0,.2);">15 YRS EXP</span>
+        </div>
+        <div class="p-6 pb-7">
+          <div class="font-condensed font-black text-2xl uppercase tracking-wide">Dante Rowe</div>
+          <div class="tag mt-1 mb-3" style="color:#FF4D00;font-size:11px;">Combat Specialist</div>
+          <p class="font-body text-sm" style="color:rgba(240,237,232,.5);line-height:1.5;">Specializes in MMA &amp; Functional Strength</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ TESTIMONIALS ═══ -->
+<section class="py-24 px-8 relative overflow-hidden" style="background:#0A0A0A;">
+  <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(255,77,0,.05) 0%,transparent 70%);pointer-events:none;"></div>
+
+  <div class="max-w-3xl mx-auto text-center">
+    <div class="reveal">
+      <span class="tag" style="color:#FF4D00;">Member Stories</span>
+      <h2 class="font-condensed font-black uppercase leading-none mt-3 mb-14" style="font-size:clamp(36px,5vw,64px);">
+        Real Results.<br/><span style="color:#FF4D00;">Real People.</span>
+      </h2>
+    </div>
+
+    <!-- Carousel -->
+    <div id="testimonial-container" class="relative reveal" style="min-height:220px;">
+
+      <div class="testimonial-slide active" id="t0">
+        <div class="flex justify-center gap-1 mb-5">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <blockquote class="font-body italic leading-relaxed mb-6" style="font-size:clamp(16px,2.5vw,22px);color:rgba(240,237,232,.8);">
+          "Iron Legacy completely changed how I train. Dropped 18kg and hit a 180kg deadlift PB in 8 months. The coaches here are relentless."
+        </blockquote>
+        <div class="font-condensed font-black text-base tracking-widest uppercase">Arjun S.</div>
+      </div>
+
+      <div class="testimonial-slide" id="t1">
+        <div class="flex justify-center gap-1 mb-5">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <blockquote class="font-body italic leading-relaxed mb-6" style="font-size:clamp(16px,2.5vw,22px);color:rgba(240,237,232,.8);">
+          "The combat fitness program is unlike anything I've tried. I feel powerful, confident, and the community here is incredible."
+        </blockquote>
+        <div class="font-condensed font-black text-base tracking-widest uppercase">Priya M.</div>
+      </div>
+
+      <div class="testimonial-slide" id="t2">
+        <div class="flex justify-center gap-1 mb-5">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FF4D00" stroke="#FF4D00" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <blockquote class="font-body italic leading-relaxed mb-6" style="font-size:clamp(16px,2.5vw,22px);color:rgba(240,237,232,.8);">
+          "Worth every rupee. The facility is world-class and my trainer Serena pushed me past every mental block I had."
+        </blockquote>
+        <div class="font-condensed font-black text-base tracking-widest uppercase">Rahul T.</div>
+      </div>
+    </div>
+
+    <!-- Dots -->
+    <div class="flex justify-center gap-2 mt-9">
+      <button class="dot-btn active" id="dot0" style="width:32px;" onclick="goToSlide(0)"></button>
+      <button class="dot-btn" id="dot1" style="width:8px;" onclick="goToSlide(1)"></button>
+      <button class="dot-btn" id="dot2" style="width:8px;" onclick="goToSlide(2)"></button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ PRICING ═══ -->
+<section id="pricing" class="py-24 px-8" style="background:#0D0D0D;">
+  <div class="max-w-6xl mx-auto">
+
+    <div class="reveal text-center">
+      <div class="flex items-center justify-center gap-3 mb-3">
+        <div style="height:2px;width:40px;background:#FF4D00;"></div>
+        <span class="tag" style="color:#FF4D00;">Membership Plans</span>
+        <div style="height:2px;width:40px;background:#FF4D00;"></div>
+      </div>
+      <h2 class="font-condensed font-black uppercase leading-none mb-14" style="font-size:clamp(40px,6vw,72px);letter-spacing:-0.01em;">
+        Invest In<br/><span style="color:#FF4D00;">Yourself.</span>
+      </h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3" style="gap:2px;">
+
+      <!-- Iron -->
+      <div class="plan-card p-9 reveal">
+        <span class="tag" style="color:rgba(240,237,232,.4);">Iron</span>
+        <div class="flex items-baseline gap-1 mt-3 mb-7">
+          <span class="font-condensed font-black text-5xl" style="letter-spacing:-.02em;">₹1,999</span>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.4);">/mo</span>
+        </div>
+        <div style="height:1px;background:#1E1E1E;margin-bottom:24px;"></div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">Full Gym Access</span>
+        </div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">2 Group Classes/Week</span>
+        </div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">Locker Room</span>
+        </div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">Basic App Access</span>
+        </div>
+        <button class="btn-outline w-full justify-center mt-7 py-3.5 text-sm">
+          Get Started
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
+
+      <!-- Legacy (featured) -->
+      <div class="plan-card plan-featured p-9 reveal" style="position:relative;">
+        <div class="absolute -top-px left-1/2 -translate-x-1/2 px-4 py-1.5" style="background:#FF4D00;">
+          <span class="tag text-white" style="font-size:10px;">MOST POPULAR</span>
+        </div>
+        <span class="tag mt-3 block" style="color:#FF4D00;">Legacy</span>
+        <div class="flex items-baseline gap-1 mt-3 mb-7">
+          <span class="font-condensed font-black text-5xl" style="letter-spacing:-.02em;">₹3,499</span>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.4);">/mo</span>
+        </div>
+        <div style="height:1px;background:#1E1E1E;margin-bottom:24px;"></div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">Unlimited Classes</span>
+        </div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">1 PT Session/Week</span>
+        </div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">Nutrition Guidance</span>
+        </div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">Priority Booking</span>
+        </div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">Recovery Suite</span>
+        </div>
+        <button class="btn-primary w-full justify-center mt-7 py-3.5 text-sm">
+          Get Started
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
+
+      <!-- Elite -->
+      <div class="plan-card p-9 reveal">
+        <span class="tag" style="color:rgba(240,237,232,.4);">Elite</span>
+        <div class="flex items-baseline gap-1 mt-3 mb-7">
+          <span class="font-condensed font-black text-5xl" style="letter-spacing:-.02em;">₹5,999</span>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.4);">/mo</span>
+        </div>
+        <div style="height:1px;background:#1E1E1E;margin-bottom:24px;"></div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">Everything in Legacy</span>
+        </div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">4 PT Sessions/Week</span>
+        </div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">Custom Meal Plans</span>
+        </div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">Body Composition Scans</span>
+        </div>
+        <div class="flex items-center gap-2.5 mb-3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span class="font-body text-sm" style="color:rgba(240,237,232,.75);">VIP Lounge Access</span>
+        </div>
+        <button class="btn-outline w-full justify-center mt-7 py-3.5 text-sm">
+          Get Started
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ CTA BANNER ═══ -->
+<section class="relative overflow-hidden py-20 px-8" style="background:#FF4D00;">
+  <div style="position:absolute;right:-60px;top:50%;transform:translateY(-50%);opacity:0.08;">
+    <svg width="400" height="400" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+  </div>
+  <div class="max-w-3xl mx-auto text-center relative z-10 reveal">
+    <h2 class="font-condensed font-black uppercase leading-none mb-5" style="font-size:clamp(36px,6vw,72px);color:#000;">
+      Your First Step<br/>Starts Today.
+    </h2>
+    <p class="font-body mb-9 mx-auto" style="font-size:17px;color:rgba(0,0,0,.65);max-width:460px;line-height:1.6;">
+      Join 4,200+ members who chose to stop settling. Get a free 7-day trial — no commitment required.
+    </p>
+    <a href="#pricing" class="btn-dark px-10 py-5 text-base no-underline">
+      Claim Free Trial
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </a>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ CONTACT ═══ -->
+<section id="contact" class="py-24 px-8" style="background:#0A0A0A;">
+  <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-16">
+
+    <!-- Info -->
+    <div class="reveal">
+      <div class="flex items-center gap-3 mb-3">
+        <div style="height:2px;width:40px;background:#FF4D00;"></div>
+        <span class="tag" style="color:#FF4D00;">Find Us</span>
+      </div>
+      <h2 class="font-condensed font-black uppercase leading-none mb-9" style="font-size:clamp(36px,5vw,64px);">
+        Come<br/><span style="color:#FF4D00;">Train.</span>
+      </h2>
+      <div class="flex flex-col gap-5">
+        <!-- Address -->
+        <div class="flex gap-4 items-start">
+          <div class="flex items-center justify-center flex-shrink-0" style="width:40px;height:40px;background:rgba(255,77,0,.1);border:1px solid rgba(255,77,0,.2);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </div>
+          <span class="font-body pt-2.5 leading-snug text-sm" style="color:rgba(240,237,232,.65);">42 Sector 15, Faridabad, Haryana 121007</span>
+        </div>
+        <!-- Phone -->
+        <div class="flex gap-4 items-start">
+          <div class="flex items-center justify-center flex-shrink-0" style="width:40px;height:40px;background:rgba(255,77,0,.1);border:1px solid rgba(255,77,0,.2);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.4 2 2 0 0 1 3.6 1.2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 9.11a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          </div>
+          <span class="font-body pt-2.5 text-sm" style="color:rgba(240,237,232,.65);">+91 98765 43210</span>
+        </div>
+        <!-- Email -->
+        <div class="flex gap-4 items-start">
+          <div class="flex items-center justify-center flex-shrink-0" style="width:40px;height:40px;background:rgba(255,77,0,.1);border:1px solid rgba(255,77,0,.2);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          </div>
+          <span class="font-body pt-2.5 text-sm" style="color:rgba(240,237,232,.65);">forge@ironlegacygym.in</span>
+        </div>
+        <!-- Hours -->
+        <div class="flex gap-4 items-start">
+          <div class="flex items-center justify-center flex-shrink-0" style="width:40px;height:40px;background:rgba(255,77,0,.1);border:1px solid rgba(255,77,0,.2);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF4D00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <span class="font-body pt-2.5 text-sm leading-snug" style="color:rgba(240,237,232,.65);">Mon–Sat: 5AM – 11PM · Sun: 7AM – 9PM</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <div class="reveal flex flex-col gap-3.5">
+      <div class="font-condensed font-black text-2xl uppercase tracking-wide mb-2">Send A Message</div>
+      <input type="text" placeholder="Full Name" class="form-input" />
+      <input type="email" placeholder="Email Address" class="form-input" />
+      <input type="tel" placeholder="Phone Number" class="form-input" />
+      <textarea placeholder="Your Message" rows="4" class="form-input" style="resize:none;"></textarea>
+      <button class="btn-primary justify-center py-4 text-sm mt-1">
+        Send Message
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ FOOTER ═══ -->
+<footer class="px-8 py-10" style="background:#050505;border-top:1px solid #1A1A1A;">
+  <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-5">
+    <!-- Logo -->
+    <div class="flex items-center gap-2.5">
+      <div class="flex items-center justify-center" style="width:32px;height:32px;background:#FF4D00;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16M18 4v16M3 8h3M3 16h3M18 8h3M18 16h3M6 12h12"/></svg>
+      </div>
+      <span class="font-condensed font-black text-lg tracking-wider uppercase">
+        Iron <span style="color:#FF4D00;">Legacy</span>
+      </span>
+    </div>
+    <!-- Copyright -->
+    <div class="font-body text-sm" style="color:rgba(240,237,232,.35);">© 2024 Iron Legacy Gym. All rights reserved.</div>
+    <!-- Socials -->
+    <div class="flex gap-3">
+      <button class="social-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(240,237,232,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+      </button>
+      <button class="social-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(240,237,232,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/></svg>
+      </button>
+      <button class="social-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(240,237,232,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+      </button>
+    </div>
+  </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════ JS ═══ -->
+<script>
+  // ── Nav scroll effect
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 60) {
+      navbar.style.background   = 'rgba(10,10,10,0.95)';
+      navbar.style.backdropFilter = 'blur(16px)';
+      navbar.style.borderBottom = '1px solid #1E1E1E';
+      navbar.style.paddingTop   = '12px';
+      navbar.style.paddingBottom= '12px';
+    } else {
+      navbar.style.background   = 'transparent';
+      navbar.style.backdropFilter = 'none';
+      navbar.style.borderBottom = 'none';
+      navbar.style.paddingTop   = '20px';
+      navbar.style.paddingBottom= '20px';
+    }
+  });
+
+  // ── Mobile menu
+  function toggleMenu() {
+    const menu = document.getElementById('mobile-menu');
+    const hb1  = document.getElementById('hb1');
+    const hb2  = document.getElementById('hb2');
+    const hb3  = document.getElementById('hb3');
+    menu.classList.toggle('open');
+    const isOpen = menu.classList.contains('open');
+    hb1.style.transform = isOpen ? 'rotate(45deg) translateY(6px)' : 'none';
+    hb2.style.opacity   = isOpen ? '0' : '1';
+    hb3.style.transform = isOpen ? 'rotate(-45deg) translateY(-6px)' : 'none';
+  }
+  function closeMenu() {
+    const menu = document.getElementById('mobile-menu');
+    menu.classList.remove('open');
+    document.getElementById('hb1').style.transform = 'none';
+    document.getElementById('hb2').style.opacity   = '1';
+    document.getElementById('hb3').style.transform = 'none';
+  }
+
+  // ── Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const revealObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const el = e.target;
+        const delay = el.style.getPropertyValue('--delay') || '0s';
+        el.style.transitionDelay = delay;
+        el.classList.add('visible');
+        revealObs.unobserve(el);
+      }
+    });
+  }, { threshold: 0.12 });
+  reveals.forEach(r => revealObs.observe(r));
+
+  // ── Testimonial carousel
+  let current = 0;
+  const total  = 3;
+  function goToSlide(idx) {
+    document.getElementById('t'    + current).classList.remove('active');
+    document.getElementById('dot'  + current).classList.remove('active');
+    document.getElementById('dot'  + current).style.width = '8px';
+    current = idx;
+    document.getElementById('t'    + current).classList.add('active');
+    document.getElementById('dot'  + current).classList.add('active');
+    document.getElementById('dot'  + current).style.width = '32px';
+  }
+  setInterval(() => goToSlide((current + 1) % total), 4500);
+</script>
+
+</body>
+</html>
